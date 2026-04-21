@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CUDA Version Model Quiz</title>
+<meta name="description" content="An 8-question quiz on CUDA toolkit and NVIDIA driver compatibility, including the infamous 'no GPUs are available' misdirection." />
+
+<meta property="og:type" content="website" />
+<meta property="og:title" content="CUDA Version Model Quiz" />
+<meta property="og:description" content="Eight questions on CUDA toolkit and NVIDIA driver compatibility. Features the 'no GPUs are available' misdirection that burns roughly one engineer per quarter." />
+<meta property="og:url" content="https://hbd.github.io/cuda-quiz/" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="CUDA Version Model Quiz" />
+<meta name="twitter:description" content="Eight questions on CUDA toolkit and NVIDIA driver compatibility." />
+
+<style>
+  :root {
+    --bg: #fafaf9;
+    --panel: #ffffff;
+    --ink: #1a1a1a;
+    --muted: #6b6b6b;
+    --line: #e5e5e3;
+    --accent: #2d4a7a;
+    --accent-soft: #eef2f8;
+    --ok: #0f6e3e;
+    --ok-soft: #e7f4ec;
+    --bad: #9a1d1d;
+    --bad-soft: #fae9e9;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151516;
+      --panel: #1d1d1f;
+      --ink: #ececec;
+      --muted: #9a9a9a;
+      --line: #2e2e30;
+      --accent: #88a8dc;
+      --accent-soft: #22303f;
+      --ok: #6fd49b;
+      --ok-soft: #1c2f26;
+      --bad: #e58585;
+      --bad-soft: #2f1f1f;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  header.site {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 32px;
+  }
+  header.site h1 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  header.site .meta {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  h2 {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0 0 16px;
+  }
+  p { margin: 0 0 14px; }
+  .lede { color: var(--muted); }
+  code, kbd {
+    font-family: var(--mono);
+    font-size: 0.92em;
+    background: var(--accent-soft);
+    color: var(--ink);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  kbd {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    padding: 0 5px;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 28px;
+  }
+
+  .progress {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+  .progress-bar {
+    height: 2px;
+    background: var(--line);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 220ms ease;
+  }
+
+  .stem {
+    font-size: 18px;
+    font-weight: 500;
+    margin-bottom: 20px;
+    line-height: 1.45;
+  }
+
+  .options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    font: inherit;
+    line-height: 1.45;
+    transition: border-color 120ms ease, background 120ms ease;
+  }
+  .option:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .option:disabled { cursor: default; }
+  .option .key {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1px 6px;
+    min-width: 20px;
+    text-align: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .option.correct {
+    border-color: var(--ok);
+    background: var(--ok-soft);
+  }
+  .option.correct .key { border-color: var(--ok); color: var(--ok); }
+  .option.wrong {
+    border-color: var(--bad);
+    background: var(--bad-soft);
+  }
+  .option.wrong .key { border-color: var(--bad); color: var(--bad); }
+  .option.dimmed { opacity: 0.55; }
+
+  .explain {
+    margin-top: 18px;
+    padding: 16px 18px;
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 8px 8px 0;
+    font-size: 15px;
+  }
+  .explain .verdict {
+    font-weight: 600;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: block;
+  }
+  .explain.verdict-correct { border-left-color: var(--ok); background: var(--ok-soft); }
+  .explain.verdict-correct .verdict { color: var(--ok); }
+  .explain.verdict-wrong { border-left-color: var(--bad); background: var(--bad-soft); }
+  .explain.verdict-wrong .verdict { color: var(--bad); }
+
+  .actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 22px;
+    gap: 12px;
+  }
+  .hint { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  button.primary {
+    background: var(--accent);
+    color: #fff;
+    border: 0;
+    padding: 10px 18px;
+    border-radius: 6px;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 120ms ease;
+  }
+  button.primary:hover { opacity: 0.9; }
+  button.primary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.ghost {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    padding: 9px 16px;
+    border-radius: 6px;
+    font: inherit;
+    cursor: pointer;
+  }
+  button.ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* intro */
+  .intro ul { padding-left: 20px; margin: 0 0 18px; }
+  .intro li { margin-bottom: 6px; }
+
+  /* results */
+  .score {
+    font-family: var(--mono);
+    font-size: 48px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 8px 0 4px;
+    color: var(--accent);
+  }
+  .score-label { color: var(--muted); margin-bottom: 24px; font-family: var(--mono); font-size: 12px; }
+
+  .refcard { margin-top: 28px; }
+  .refcard h3 {
+    font-size: 13px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 0 0 10px;
+    font-weight: 600;
+  }
+  .rules { padding-left: 20px; margin: 0 0 20px; }
+  .rules li { margin-bottom: 8px; }
+  table.floors {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 14px;
+    margin-bottom: 18px;
+  }
+  table.floors th, table.floors td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  table.floors th {
+    font-weight: 600;
+    color: var(--muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .footnote {
+    font-size: 13px;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+    margin-top: 24px;
+  }
+  .footnote a { color: var(--accent); }
+
+  .share-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  .copied {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ok);
+    align-self: center;
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+  .copied.show { opacity: 1; }
+
+  @media (max-width: 520px) {
+    .wrap { padding: 24px 16px 64px; }
+    .panel { padding: 20px; }
+    h2 { font-size: 20px; }
+    .stem { font-size: 16px; }
+    .score { font-size: 40px; }
+    .actions { flex-direction: column-reverse; align-items: stretch; }
+    .actions button.primary { width: 100%; }
+    .hint { text-align: center; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="site">
+    <h1>CUDA Version Model Quiz</h1>
+    <span class="meta">8 questions &middot; ~5 min</span>
+  </header>
+
+  <main id="app"></main>
+</div>
+
+<script>
+/* ---------- Quiz data ---------- */
+const QUESTIONS = [
+  {
+    stem: "Which two independent version axes determine whether a CUDA workload runs?",
+    options: [
+      "CUDA toolkit version and the GPU's SM (compute capability) version.",
+      "CUDA toolkit version shipped in the container and the NVIDIA driver installed on the host.",
+      "NVIDIA driver version and the Linux kernel version.",
+      "CUDA runtime version and the NVML library version on the host."
+    ],
+    answer: 1,
+    explain: "Containers do not ship an NVIDIA driver; they inherit one from the host through the NVIDIA container runtime. So every CUDA workload lives at the intersection of two independent versions: the toolkit baked into the image and the driver installed on the node. Almost every 'it works on GCP, fails on Crusoe' story is one of these two axes drifting."
+  },
+  {
+    stem: "A node has driver <code>r580</code> installed. Which CUDA toolkits can it run, assuming no other compatibility shims?",
+    options: [
+      "Only CUDA 13.x, because the toolkit must match the driver's major line.",
+      "Only toolkits explicitly built against r580.",
+      "CUDA 11.x, 12.x, and 13.x — NVIDIA drivers are backward compatible with older toolkits.",
+      "Only CUDA 13.x and newer."
+    ],
+    answer: 2,
+    explain: "Drivers are backward compatible: a newer driver can run any older toolkit. The arrow goes one way. Newer-driver / older-toolkit is fine; older-driver / newer-toolkit is not, unless you're inside the same CUDA major (see the next question)."
+  },
+  {
+    stem: "What is the minimum driver version required by CUDA 13.x?",
+    options: [
+      "r525.60.13",
+      "r550.54.15",
+      "r580.65.06",
+      "r595.42.00"
+    ],
+    answer: 2,
+    explain: "Each CUDA major has a hard driver floor: 11.x needs r450+, 12.x needs r525+, 13.x needs r580.65.06+. Below the floor, <code>cuInit</code> fails and your container will claim it can't see the GPU."
+  },
+  {
+    stem: "A container ships CUDA 12.8. The host has driver r525 (the launch driver for the 12.x line). What happens?",
+    options: [
+      "Fails — r525 predates CUDA 12.8.",
+      "Works — minor versions within a CUDA major are forward-compatible with the major's launch driver.",
+      "Works only if <code>cuda-compat-12</code> is installed in the image.",
+      "Works only on Hopper and Blackwell GPUs."
+    ],
+    answer: 1,
+    explain: "CUDA minor-version compatibility: any 12.x toolkit runs on the 12.0 launch driver (r525+). This is what lets NVIDIA ship a new minor release every few months without forcing every datacenter to re-image. But it does NOT cross majors."
+  },
+  {
+    stem: "A container ships CUDA 13.0. The host driver is r570 (a 12.x-line driver). <code>cuda-compat</code> is not installed. What happens?",
+    options: [
+      "Works — r570 is newer than the 12.x floor of r525.",
+      "Works — minor-version compatibility extends across majors.",
+      "Fails — 13.x requires r580.65.06+, and minor-version compatibility does not cross CUDA majors.",
+      "Works on H100, fails on A100."
+    ],
+    answer: 2,
+    explain: "r570 sits in the 12.x driver line. Minor-version compatibility is confined within a single CUDA major. To move the container from 12.x to 13.x you must either meet the 13.x driver floor (r580.65.06) or install <code>cuda-compat-13</code>."
+  },
+  {
+    stem: "Your Triton image runs fine on both GCP (driver <code>r595</code>) and Crusoe (driver <code>r565</code>) on CUDA 12.9. You bump the image to CUDA 13.0. What do you observe?",
+    options: [
+      "Works on both — drivers are backward compatible, so r565 and r595 both keep working.",
+      "Works on GCP (r595 &ge; r580.65.06), fails on Crusoe (r565 &lt; r580.65.06).",
+      "Fails on both — a CUDA major bump invalidates existing driver installs until the node is rebooted.",
+      "Works on Crusoe, fails on GCP — newer drivers drop older SM targets."
+    ],
+    answer: 1,
+    explain: "This is the real incident. r595 clears the 13.x floor; r565 does not. The same image that was perfectly happy with 12.9 (which only needs r525+) now fails on the Crusoe nodes because the driver is below the 13.x floor. Different cloud, different driver cadence, same image — that's the whole story."
+  },
+  {
+    stem: "When the host driver is below a CUDA major's floor, what does the workload usually report?",
+    options: [
+      "<code>CUDA driver version is insufficient for CUDA runtime version</code>, pointing directly at the driver.",
+      "A clear <code>Incompatible driver: upgrade to r580+</code> message from the container runtime.",
+      "<code>no CUDA-capable device is detected</code> / <code>no GPUs are available</code> — as if the hardware vanished.",
+      "A segfault inside <code>libcuda.so</code> on the first kernel launch."
+    ],
+    answer: 2,
+    explain: "The underlying error (code 35, insufficient driver) exists, but most runtimes — Triton, PyTorch, your own init code — surface it as 'no CUDA-capable device is detected' or 'no GPUs are available.' The GPU is fine. <code>nvidia-smi</code> sees it. The container just can't initialize CUDA against the too-old driver, so it reports that no devices exist. This is why ops teams spend an hour chasing scheduling and hardware before anyone thinks to check driver versions."
+  },
+  {
+    stem: "You need to ship a CUDA 13.0 image to a fleet where some nodes still run r565 drivers, and you can't force a driver upgrade on those nodes in time. What is the NVIDIA-supported escape hatch?",
+    options: [
+      "Downgrade the container back to CUDA 12.x.",
+      "Install the <code>cuda-compat-13</code> package in the image — a forward-compatibility shim for datacenter GPUs.",
+      "Run the container with <code>--privileged</code> to bypass the driver version check.",
+      "Statically link <code>libcuda.so</code> into the binary so the container ignores the host driver."
+    ],
+    answer: 1,
+    explain: "<code>cuda-compat-XX</code> ships a user-mode driver stub that lets a newer CUDA toolkit run against an older (but still supported) host driver. It's datacenter-GPU only (A100, H100, L40S, etc.) — consumer cards are not supported. Treat it as an ops escape hatch for heterogeneous fleets, not a production default: eventually the host drivers need to catch up."
+  }
+];
+
+/* ---------- State ---------- */
+const state = {
+  idx: 0,
+  score: 0,
+  answered: false,
+  lastCorrect: null
+};
+
+const app = document.getElementById("app");
+
+/* ---------- Rendering ---------- */
+function renderIntro() {
+  app.innerHTML = `
+    <section class="panel intro">
+      <h2>Do you actually understand the CUDA compatibility model?</h2>
+      <p class="lede">A short quiz, built around the things that actually break in production.</p>
+      <p>You'll get eight multiple-choice questions on:</p>
+      <ul>
+        <li>How toolkit and driver versions interact across container and host.</li>
+        <li>The driver floor for each CUDA major (<code>11.x</code>, <code>12.x</code>, <code>13.x</code>).</li>
+        <li>Minor-version compatibility, and where it stops.</li>
+        <li>The misleading error that makes this hard to debug.</li>
+        <li>The real incident: same image, two clouds, two driver versions.</li>
+      </ul>
+      <p class="lede">Keyboard: <kbd>1</kbd>&ndash;<kbd>4</kbd> to answer, <kbd>Enter</kbd> to advance.</p>
+      <div class="actions">
+        <span class="hint"></span>
+        <button class="primary" id="start">Start</button>
+      </div>
+    </section>
+  `;
+  document.getElementById("start").addEventListener("click", startQuiz);
+}
+
+function startQuiz() {
+  state.idx = 0;
+  state.score = 0;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[state.idx];
+  state.answered = false;
+  state.lastCorrect = null;
+
+  const pct = Math.round((state.idx / QUESTIONS.length) * 100);
+
+  app.innerHTML = `
+    <section class="panel">
+      <div class="progress">
+        <span>Question ${state.idx + 1} of ${QUESTIONS.length}</span>
+        <span>Score: ${state.score}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+
+      <div class="stem">${q.stem}</div>
+      <div class="options" id="options">
+        ${q.options.map((opt, i) => `
+          <button class="option" data-i="${i}">
+            <span class="key">${i + 1}</span>
+            <span class="text">${opt}</span>
+          </button>
+        `).join("")}
+      </div>
+
+      <div id="explain-slot"></div>
+
+      <div class="actions">
+        <span class="hint" id="hint">Press <kbd>1</kbd>&ndash;<kbd>${q.options.length}</kbd> to answer</span>
+        <button class="primary" id="next" style="display:none">
+          ${state.idx === QUESTIONS.length - 1 ? "See results" : "Next"} &rarr;
+        </button>
+      </div>
+    </section>
+  `;
+
+  document.querySelectorAll(".option").forEach(el => {
+    el.addEventListener("click", () => selectAnswer(parseInt(el.dataset.i, 10)));
+  });
+}
+
+function selectAnswer(i) {
+  if (state.answered) return;
+  const q = QUESTIONS[state.idx];
+  const correct = i === q.answer;
+  state.answered = true;
+  state.lastCorrect = correct;
+  if (correct) state.score += 1;
+
+  const buttons = document.querySelectorAll(".option");
+  buttons.forEach((btn, bi) => {
+    btn.disabled = true;
+    if (bi === q.answer) btn.classList.add("correct");
+    else if (bi === i) btn.classList.add("wrong");
+    else btn.classList.add("dimmed");
+  });
+
+  const verdict = correct ? "Correct" : "Not quite";
+  const cls = correct ? "verdict-correct" : "verdict-wrong";
+  document.getElementById("explain-slot").innerHTML = `
+    <div class="explain ${cls}">
+      <span class="verdict">${verdict}</span>
+      ${q.explain}
+    </div>
+  `;
+
+  const progress = document.querySelector(".progress");
+  if (progress) progress.children[1].textContent = `Score: ${state.score}`;
+
+  const nextBtn = document.getElementById("next");
+  nextBtn.style.display = "";
+  nextBtn.focus();
+  document.getElementById("hint").innerHTML = `Press <kbd>Enter</kbd> to continue`;
+}
+
+function advance() {
+  if (!state.answered) return;
+  if (state.idx === QUESTIONS.length - 1) {
+    renderResults();
+  } else {
+    state.idx += 1;
+    renderQuestion();
+  }
+}
+
+function renderResults() {
+  const pct = Math.round((state.score / QUESTIONS.length) * 100);
+  let verdict;
+  if (state.score === QUESTIONS.length) verdict = "You've debugged this in prod, haven't you.";
+  else if (state.score >= 6) verdict = "Solid — you'd catch the Crusoe case in review.";
+  else if (state.score >= 4) verdict = "Passing. Pin the reference card below.";
+  else verdict = "Bookmark this page. Read it again before the next image bump.";
+
+  app.innerHTML = `
+    <section class="panel">
+      <div class="score">${state.score} / ${QUESTIONS.length}</div>
+      <div class="score-label">${pct}% &middot; ${verdict}</div>
+
+      <div class="share-row">
+        <button class="primary" id="share">Copy score for Slack</button>
+        <button class="ghost" id="retry">Try again</button>
+        <span class="copied" id="copied">copied</span>
+      </div>
+
+      <div class="refcard">
+        <h3>The three rules</h3>
+        <ol class="rules">
+          <li><strong>Two axes.</strong> CUDA toolkit lives in the container; NVIDIA driver lives on the host. Both matter.</li>
+          <li><strong>Drivers are backward compatible.</strong> A newer driver runs any older toolkit. The reverse is not true.</li>
+          <li><strong>Each CUDA major has a driver floor.</strong> Minor-version compatibility works within a major but never across one.</li>
+        </ol>
+
+        <h3>Driver floors</h3>
+        <table class="floors">
+          <thead>
+            <tr><th>CUDA major</th><th>Minimum driver</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>11.x</td><td>r450.80.02</td></tr>
+            <tr><td>12.x</td><td>r525.60.13</td></tr>
+            <tr><td>13.x</td><td>r580.65.06</td></tr>
+          </tbody>
+        </table>
+
+        <h3>When the driver is below the floor</h3>
+        <p>You will not get a helpful message. Expect <code>no CUDA-capable device is detected</code> or <code>no GPUs are available</code>, as if the hardware disappeared. <code>nvidia-smi</code> will still work. The GPU is fine; the CUDA runtime can't initialize against the too-old driver.</p>
+
+        <h3>Escape hatch</h3>
+        <p>Install <code>cuda-compat-XX</code> in the image to let a newer toolkit run against an older host driver. Datacenter GPUs only (A100, H100, L40S, and friends). Consumer cards aren't supported. It's a patch, not a plan.</p>
+      </div>
+
+      <div class="footnote">
+        Built after a real incident: a CUDA 12.9 &rarr; 13.0 Triton image bump that worked on GCP (driver r595) and broke on Crusoe (driver r565) with a <code>no GPUs are available</code> error. No tracking, no analytics. <a href="https://github.com/hbd/cuda-quiz">Source on GitHub</a>.
+      </div>
+    </section>
+  `;
+
+  document.getElementById("retry").addEventListener("click", startQuiz);
+  document.getElementById("share").addEventListener("click", copyScore);
+}
+
+async function copyScore() {
+  const url = "https://hbd.github.io/cuda-quiz/";
+  const text = `I scored ${state.score}/${QUESTIONS.length} on the CUDA Version Model Quiz. ${url}`;
+  try {
+    await navigator.clipboard.writeText(text);
+    const el = document.getElementById("copied");
+    el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 1500);
+  } catch (e) {
+    window.prompt("Copy this:", text);
+  }
+}
+
+/* ---------- Keyboard ---------- */
+document.addEventListener("keydown", (e) => {
+  if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+
+  // Intro: Enter starts
+  const start = document.getElementById("start");
+  if (start && (e.key === "Enter" || e.key === " ")) {
+    e.preventDefault();
+    start.click();
+    return;
+  }
+
+  // Question: number keys answer, Enter advances
+  const options = document.querySelectorAll(".option");
+  if (options.length && !state.answered) {
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= options.length) {
+      e.preventDefault();
+      options[n - 1].click();
+    }
+    return;
+  }
+
+  if (state.answered && e.key === "Enter") {
+    e.preventDefault();
+    advance();
+    return;
+  }
+});
+
+/* ---------- Boot ---------- */
+renderIntro();
+</script>
+</body>
+</html>
